@@ -30,9 +30,24 @@ const DEFAULT_PORTFOLIO = {
   experienceData,
 };
 
+function getBasePath() {
+  const base = import.meta.env.BASE_URL || '/';
+  return base.endsWith('/') ? base : `${base}/`;
+}
+
+function getRelativePath() {
+  if (typeof window === 'undefined') return '/';
+  const base = getBasePath();
+  const pathname = window.location.pathname || '/';
+  const withoutBase =
+    base !== '/' && pathname.startsWith(base.slice(0, -1))
+      ? pathname.slice(base.length - 1)
+      : pathname;
+  return withoutBase.replace(/\/+$/, '') || '/';
+}
+
 function isAdminPath() {
-  if (typeof window === 'undefined') return false;
-  return window.location.pathname.replace(/\/+$/, '') === '/admin';
+  return getRelativePath() === '/admin';
 }
 
 export default function App() {
@@ -61,8 +76,11 @@ export default function App() {
   }, []);
 
   const navigateTo = useCallback((path) => {
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, '', path);
+    const base = getBasePath();
+    const cleanTarget = path.startsWith('/') ? path.slice(1) : path;
+    const fullPath = `${base}${cleanTarget}`;
+    if (window.location.pathname !== fullPath) {
+      window.history.pushState({}, '', fullPath);
     }
     setRouteIsAdmin(path === '/admin');
     window.scrollTo({ top: 0, behavior: 'auto' });

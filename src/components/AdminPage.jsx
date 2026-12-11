@@ -179,7 +179,13 @@ export default function AdminPage({
   useEffect(() => {
     let active = true;
     fetch('/api/auth/session', { credentials: 'include' })
-      .then((res) => res.json())
+      .then(async (res) => {
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('NO_BACKEND');
+        }
+        return res.json();
+      })
       .then((data) => {
         if (!active) return;
         setAuthState({
@@ -189,7 +195,7 @@ export default function AdminPage({
           user: data.user || null,
         });
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
         setAuthState({
           loading: false,
@@ -197,7 +203,11 @@ export default function AdminPage({
           setupRequired: false,
           user: null,
         });
-        setAuthError('Unable to connect to the backend server.');
+        setAuthError(
+          err?.message === 'NO_BACKEND'
+            ? 'Admin Console requires the Node.js backend (run locally with npm run dev or host on Render/Railway; static GitHub Pages does not run backend APIs).'
+            : 'Unable to connect to the backend server.'
+        );
       });
     return () => {
       active = false;

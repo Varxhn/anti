@@ -1,10 +1,10 @@
-import { Lock } from 'lucide-react';
+import { ArrowUp, Lock, Mail } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './BrandIcons';
 import {
   navigationLinks,
   personalInfo as defaultPersonalInfo,
 } from '../data/portfolioData';
-import { Mail, ArrowUp } from 'lucide-react';
+import { resolveAssetUrl } from '../utils/assetUrl';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -86,7 +86,7 @@ export default function Footer({
           </p>
           <div className="flex items-center gap-4">
             <a
-              href="/admin"
+              href={resolveAssetUrl('/admin')}
               onClick={handleAdminClick}
               className="inline-flex items-center gap-1.5 text-slate-500 transition-colors hover:text-blue-300"
             >

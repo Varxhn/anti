@@ -125,6 +125,11 @@ export default function Contact({ personalInfo = defaultPersonalInfo }) {
     setIsSending(true);
     setSubmitStatus(null);
 
+    const envReady =
+      isConfiguredValue(ENV_EMAILJS.serviceId) &&
+      isConfiguredValue(ENV_EMAILJS.templateId) &&
+      isConfiguredValue(ENV_EMAILJS.publicKey);
+
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
@@ -132,7 +137,33 @@ export default function Contact({ personalInfo = defaultPersonalInfo }) {
         body: JSON.stringify(payload),
       });
 
-      const data = await response.json().catch(() => ({}));
+      const contentType = response.headers.get('content-type') || '';
+      const isJsonResponse = contentType.includes('application/json');
+      const data = isJsonResponse ? await response.json().catch(() => ({})) : {};
+
+      // Static hosting mode (e.g., GitHub Pages where /api/contact returns 404/405 HTML)
+      if (!isJsonResponse || response.status === 404 || response.status === 405) {
+        if (envReady) {
+          await sendWithEmailJs(
+            { ...ENV_EMAILJS, recipientEmail: personalInfo.email },
+            payload
+          );
+          setSubmitStatus({
+            type: 'success',
+            title: 'Message sent successfully!',
+            detail: `Thank you for reaching out. Your message has been delivered to ${personalInfo.email}.`,
+          });
+          setFormData(initialForm);
+          setErrors({});
+          return;
+        }
+        setSubmitStatus({
+          type: 'error',
+          title: 'Email service not configured yet',
+          detail: `Static hosting requires EmailJS repository secrets (VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, VITE_EMAILJS_PUBLIC_KEY). You can also email ${personalInfo.email} directly.`,
+        });
+        return;
+      }
 
       if (response.ok && data.delivered) {
         setSubmitStatus({
@@ -196,12 +227,6 @@ export default function Contact({ personalInfo = defaultPersonalInfo }) {
         return;
       }
 
-      // If backend returned 503 (none configured), check if frontend .env.local EmailJS exists as fallback
-      const envReady =
-        isConfiguredValue(ENV_EMAILJS.serviceId) &&
-        isConfiguredValue(ENV_EMAILJS.templateId) &&
-        isConfiguredValue(ENV_EMAILJS.publicKey);
-
       if (data.provider === 'none' && envReady) {
         await sendWithEmailJs(
           { ...ENV_EMAILJS, recipientEmail: personalInfo.email },
@@ -228,12 +253,39 @@ export default function Contact({ personalInfo = defaultPersonalInfo }) {
           `Unable to send email. Please configure EmailJS or Gmail SMTP in /admin, or email ${personalInfo.email} directly.`,
       });
     } catch (error) {
+      if (envReady) {
+        try {
+          await sendWithEmailJs(
+            { ...ENV_EMAILJS, recipientEmail: personalInfo.email },
+            payload
+          );
+          setSubmitStatus({
+            type: 'success',
+            title: 'Message sent successfully!',
+            detail: `Thank you for reaching out. Your message has been delivered to ${personalInfo.email}.`,
+          });
+          setFormData(initialForm);
+          setErrors({});
+          return;
+        } catch (ejsErr) {
+          setSubmitStatus({
+            type: 'error',
+            title: 'Failed to send message',
+            detail:
+              ejsErr?.text ||
+              ejsErr?.message ||
+              `Unable to send via EmailJS. Please email ${personalInfo.email} directly.`,
+          });
+          return;
+        }
+      }
+
       setSubmitStatus({
         type: 'error',
         title: 'Failed to send message',
         detail:
           error?.message ||
-          `Unable to reach the server. Please email ${personalInfo.email} directly.`,
+          `Unable to reach the email service. Please email ${personalInfo.email} directly.`,
       });
     } finally {
       setIsSending(false);

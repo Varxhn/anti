@@ -9,10 +9,13 @@ import {
 } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './BrandIcons';
 import { personalInfo as defaultPersonalInfo } from '../data/portfolioData';
+import { resolveAssetUrl } from '../utils/assetUrl';
 
 export default function Hero({ personalInfo = defaultPersonalInfo }) {
   const [imgError, setImgError] = useState(false);
-  const showCustomImage = Boolean(personalInfo.profileImageUrl) && !imgError;
+  const profileImgSrc = resolveAssetUrl(personalInfo.profileImageUrl);
+  const resumeHref = resolveAssetUrl(personalInfo.resumeUrl);
+  const showCustomImage = Boolean(profileImgSrc) && !imgError;
 
   return (
     <section
@@ -58,7 +61,7 @@ export default function Hero({ personalInfo = defaultPersonalInfo }) {
             {/* Primary CTA Buttons */}
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <a
-                href={personalInfo.resumeUrl}
+                href={resumeHref}
                 download={personalInfo.resumeDownloadName}
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/50 transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-500 hover:to-purple-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
               >
@@ -123,7 +126,7 @@ export default function Hero({ personalInfo = defaultPersonalInfo }) {
                 <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#131826] to-[#090b11] flex flex-col items-center justify-center">
                   {showCustomImage ? (
                     <img
-                      src={personalInfo.profileImageUrl}
+                      src={profileImgSrc}
                       alt={`${personalInfo.name} profile`}
                       onError={() => setImgError(true)}
                       className="h-full w-full object-cover"
